@@ -5,7 +5,7 @@ import FormField from "../components/FormField";
 import Layout from "../components/Layout";
 
 const stepVariants = {
-	active: (direction: number) => ({
+	active: () => ({
 		opacity: 1,
 		x: 0,
 		filter: "blur(0px)",
