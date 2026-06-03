@@ -1,23 +1,8 @@
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import FormCard from "../components/FormCard";
 import FormField from "../components/FormField";
 import Layout from "../components/Layout";
-
-const stepVariants = {
-	active: () => ({
-		opacity: 1,
-		x: 0,
-		filter: "blur(0px)",
-		transition: { duration: 0.35, ease: "easeOut" },
-	}),
-	inactive: (direction: number) => ({
-		opacity: 0,
-		x: direction > 0 ? -24 : 24,
-		filter: "blur(2px)",
-		transition: { duration: 0.2, ease: "easeIn" },
-	}),
-};
 
 const formAction = "https://docs.google.com/forms/u/0/d/e/1FAIpQLSfF9GckJzh4rU2qDhgZHfV0NFWvEromo0BEppTBgF_cuhaRfg/formResponse";
 
@@ -67,6 +52,21 @@ const steps = [
 
 const totalSteps = steps.length;
 
+const stepVariants = {
+	active: () => ({
+		opacity: 1,
+		x: 0,
+		filter: "blur(0px)",
+		transition: { duration: 0.35, ease: "easeOut" },
+	}),
+	inactive: (direction: number) => ({
+		opacity: 0,
+		x: direction > 0 ? -24 : 24,
+		filter: "blur(2px)",
+		transition: { duration: 0.2, ease: "easeIn" },
+	}),
+};
+
 export default function EvaluationPage() {
 	const [currentStep, setCurrentStep] = useState(0);
 	const [direction, setDirection] = useState(1);
@@ -77,6 +77,7 @@ export default function EvaluationPage() {
 		apresiasi: "",
 		"eval-private": "",
 	});
+	const [error, setError] = useState("");
 
 	const progressStep = useMemo(() => {
 		if (currentStep <= 0) {
@@ -91,6 +92,7 @@ export default function EvaluationPage() {
 	const progressPercent = Math.round((progressStep / totalSteps) * 100);
 	const showProgress = currentStep > 0;
 	const isSubmitStep = currentStep === totalSteps + 1;
+	const activeStep = currentStep >= 1 && currentStep <= totalSteps ? steps[currentStep - 1] : undefined;
 
 	const goToStep = (nextStep: number) => {
 		setDirection(nextStep > currentStep ? 1 : -1);
@@ -98,12 +100,23 @@ export default function EvaluationPage() {
 	};
 
 	const handleNext = () => {
+		if (currentStep >= 1 && currentStep <= totalSteps) {
+			const currentId = steps[currentStep - 1].id;
+			const value = (values[currentId] ?? "").trim();
+			if (!value) {
+				setError("Mohon isi jawaban untuk melanjutkan.");
+				return;
+			}
+		}
+
+		setError("");
 		if (currentStep < totalSteps + 1) {
 			goToStep(currentStep + 1);
 		}
 	};
 
 	const handleBack = () => {
+		setError("");
 		if (currentStep > 0) {
 			goToStep(currentStep - 1);
 		}
@@ -143,38 +156,36 @@ export default function EvaluationPage() {
 							</div>
 						) : null}
 
-						<div className="relative min-h-[700px] pb-10 sm:min-h-[840px]">
-							<motion.section
-								custom={direction}
-								variants={stepVariants}
-								initial={false}
-								animate={currentStep === 0 ? "active" : "inactive"}
-								aria-hidden={currentStep !== 0}
-								className={`absolute inset-0 flex flex-col justify-center gap-6 ${currentStep === 0 ? "pointer-events-auto" : "pointer-events-none invisible"}`}>
-								<div className="space-y-4">
-									<p className="text-xs font-semibold uppercase tracking-[0.4em] text-cloud/70">Welcome</p>
-									<h2 className="font-display text-3xl text-frost">Techblast 2026 Evaluation</h2>
-									<p className="text-sm leading-relaxed text-cloud/80 whitespace-pre-line">
-										Terima kasih telah menjadi bagian dari Techblast 2026.
-										{`\n\n`}Form ini dibuat untuk membantu kita belajar, berkembang, dan menjadi lebih baik bersama.
-										{`\n\n`}Tidak ada jawaban yang benar atau salah. Tuliskan apa yang benar-benar kamu rasakan.
-									</p>
-								</div>
-							</motion.section>
-
-							{steps.map((step, index) => {
-								const stepNumber = index + 1;
-								const isActive = currentStep === stepNumber;
-								return (
-									<motion.section
-										key={step.id}
-										custom={direction}
-										variants={stepVariants}
-										initial={false}
-										animate={isActive ? "active" : "inactive"}
-										aria-hidden={!isActive}
-										className={`absolute inset-0 flex flex-col gap-6 ${isActive ? "pointer-events-auto" : "pointer-events-none invisible"}`}>
-										{step.variant === "private" ? (
+						<div className="relative overflow-hidden pb-8">
+							<AnimatePresence mode="wait">
+								<motion.div
+									key={currentStep}
+									custom={direction}
+									variants={stepVariants}
+									initial="inactive"
+									animate="active"
+									exit="inactive"
+									className="flex flex-col gap-6"
+									transition={{ type: "spring", stiffness: 260, damping: 28 }}>
+									{currentStep === 0 ? (
+										<div className="space-y-4">
+											<p className="text-xs font-semibold uppercase tracking-[0.4em] text-cloud/70">Welcome</p>
+											<h2 className="font-display text-3xl text-frost">Techblast 2026 Evaluation</h2>
+											<p className="text-sm leading-relaxed text-cloud/80 whitespace-pre-line">
+												Terima kasih telah menjadi bagian dari Techblast 2026.
+												{`\n\n`}Form ini dibuat untuk membantu kita belajar, berkembang, dan menjadi lebih baik bersama.
+												{`\n\n`}Tidak ada jawaban yang benar atau salah. Tuliskan apa yang benar-benar kamu rasakan.
+											</p>
+										</div>
+									) : currentStep === totalSteps + 1 ? (
+										<div className="space-y-4">
+											<p className="text-xs font-semibold uppercase tracking-[0.4em] text-cloud/70">Final Review</p>
+											<h2 className="font-display text-3xl text-frost">Kirim Evaluasi</h2>
+											<p className="text-sm leading-relaxed text-cloud/80">Terima kasih telah meluangkan waktu untuk memberikan evaluasi. Masukan yang jujur dan konstruktif akan membantu Techblast menjadi lebih baik di masa depan.</p>
+											<div className="rounded-3xl border border-white/10 bg-white/5 p-5 text-xs text-cloud/70">Periksa kembali jawaban kamu. Jika sudah siap, klik tombol kirim di bawah.</div>
+										</div>
+									) : activeStep ? (
+										activeStep.variant === "private" ? (
 											<div className="rounded-3xl border border-glow/40 bg-navy/70 p-6 shadow-[0_30px_70px_-45px_rgba(37,99,235,0.9)]">
 												<div className="mb-4 flex items-center gap-3">
 													<span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-glow/15 text-glow">
@@ -186,45 +197,37 @@ export default function EvaluationPage() {
 													</div>
 												</div>
 												<FormField
-													id={step.id}
-													name={step.name}
-													label={step.label}
-													description={step.description}
-													notice={step.notice}
+													id={activeStep.id}
+													name={activeStep.name}
+													label={activeStep.label}
+													description={activeStep.description}
+													notice={activeStep.notice}
 													variant="private"
-													value={values[step.id]}
-													onChange={(nextValue) => setValues((prev) => ({ ...prev, [step.id]: nextValue }))}
+													value={values[activeStep.id]}
+													onChange={(nextValue) => {
+														setError("");
+														setValues((prev) => ({ ...prev, [activeStep.id]: nextValue }));
+													}}
 												/>
 											</div>
 										) : (
 											<FormField
-												id={step.id}
-												name={step.name}
-												label={step.label}
-												description={step.description}
-												notice={step.notice}
-												value={values[step.id]}
-												onChange={(nextValue) => setValues((prev) => ({ ...prev, [step.id]: nextValue }))}
+												id={activeStep.id}
+												name={activeStep.name}
+												label={activeStep.label}
+												description={activeStep.description}
+												notice={activeStep.notice}
+												value={values[activeStep.id]}
+												onChange={(nextValue) => {
+													setError("");
+													setValues((prev) => ({ ...prev, [activeStep.id]: nextValue }));
+												}}
 											/>
-										)}
-									</motion.section>
-								);
-							})}
-
-							<motion.section
-								custom={direction}
-								variants={stepVariants}
-								initial={false}
-								animate={isSubmitStep ? "active" : "inactive"}
-								aria-hidden={!isSubmitStep}
-								className={`absolute inset-0 flex flex-col justify-center gap-6 ${isSubmitStep ? "pointer-events-auto" : "pointer-events-none invisible"}`}>
-								<div className="space-y-4">
-									<p className="text-xs font-semibold uppercase tracking-[0.4em] text-cloud/70">Final Review</p>
-									<h2 className="font-display text-3xl text-frost">Kirim Evaluasi</h2>
-									<p className="text-sm leading-relaxed text-cloud/80">Terima kasih telah meluangkan waktu untuk memberikan evaluasi. Masukan yang jujur dan konstruktif akan membantu Techblast menjadi lebih baik di masa depan.</p>
-								</div>
-								<div className="rounded-3xl border border-white/10 bg-white/5 p-5 text-xs text-cloud/70">Periksa kembali jawaban kamu. Jika sudah siap, klik tombol kirim di bawah.</div>
-							</motion.section>
+										)
+									) : null}
+								</motion.div>
+							</AnimatePresence>
+							{error ? <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">{error}</div> : null}
 						</div>
 
 						<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
